@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIMFAS UNPAM Serang — Sistem Peminjaman Fasilitas Kampus</title>
+    <!-- Font Inter & Lora (Editorial Akademis yang Nyaman Dibaca) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Fungsi global fallback gambar (didefinisikan di <head> agar siap sebelum tag <img> dievaluasi)
+        window.handleImgFallback = function(imgElement, label) {
+            if (!imgElement || imgElement.dataset.fallbackApplied === 'true') return;
+            imgElement.dataset.fallbackApplied = 'true';
+            imgElement.onerror = null;
+
+            const safeLabel = (label || 'Fasilitas Kampus').replace(/[<>&"']/g, '');
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+                <rect width="800" height="500" fill="#EAE2D3"/>
+                <rect x="32" y="32" width="736" height="436" rx="20" fill="#F5F1EA" stroke="#D5CBB8" stroke-width="2"/>
+                <circle cx="400" cy="205" r="36" fill="#182B49" opacity="0.1"/>
+                <path d="M382 215 L400 193 L418 215 Z" fill="#182B49"/>
+                <text x="400" y="275" font-family="sans-serif" font-size="18" font-weight="700" fill="#182B49" text-anchor="middle">${safeLabel}</text>
+                <text x="400" y="302" font-family="sans-serif" font-size="13" fill="#68635A" text-anchor="middle">SIMFAS UNPAM Kampus Serang</text>
+            </svg>`;
+            imgElement.src = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+        };
+    </script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        serif: ['Lora', 'Georgia', 'serif'],
+                    },
+                    colors: {
+                        unpam: {
+                            navy: '#182B49',
+                            navyHover: '#233D66',
+                            gold: '#C5A059',
+                            goldSoft: '#EFE6D5',
+                            sand: '#F5F1EA',
+                            latte: '#EAE2D3',
+                            ivory: '#FBF9F5',
+                            border: '#DED6C6',
+                            ink: '#24221E',
+                            muted: '#68635A',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F5F1EA;
+            background-image: radial-gradient(#DED6C6 0.65px, transparent 0.65px);
+            background-size: 22px 22px;
+            color: #24221E;
+            -webkit-font-smoothing: antialiased;
+        }
+        /* Transisi lembut antar halaman */
+        .page-section {
+            display: none;
+            animation: softFade 0.25s ease-out;
+        }
+        .page-section.active {
+            display: block;
+        }
+        @keyframes softFade {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #182B49;
+            box-shadow: 0 0 0 3px rgba(24, 43, 73, 0.12);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-unpam-navy selection:text-white">
+
+    <!-- Notifikasi Toast Melayang -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden max-w-sm w-[calc(100%-2.5rem)] rounded-2xl bg-unpam-navy text-white px-4 py-3.5 shadow-xl border border-white/10 transition-all duration-300">
+        <div class="flex items-start gap-3">
+            <div id="toast-icon" class="mt-0.5 shrink-0"></div>
+            <div class="flex-1 text-sm">
+                <p id="toast-title" class="font-semibold text-white"></p>
+                <p id="toast-message" class="text-white/80 text-xs mt-0.5 leading-relaxed"></p>
+            </div>
+            <button onclick="hideToast()" class="text-white/60 hover:text-white p-1" aria-label="Tutup notifikasi">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Header & Navigasi Mahasiswa (Deep Campus Navy agar kontras lembut dengan latar Warm Sand) -->
+    <header class="sticky top-0 z-40 bg-unpam-navy text-white border-b-2 border-unpam-gold/60 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 sm:h-[72px]">
+                <!-- Identitas SIMFAS UNPAM Serang -->
+                <button onclick="navigateTo('beranda')" class="flex items-center gap-3 text-left group focus:outline-none">
+                    <div class="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-unpam-gold shadow-sm group-hover:bg-white/15 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 14l9-5-9-5-9 5 9 5z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-base sm:text-lg tracking-tight text-white">SIMFAS</span>
+                            <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-unpam-gold/20 text-unpam-gold border border-unpam-gold/30">UNPAM Serang</span>
+                        </div>
+                        <p class="text-[11px] text-white/70 hidden sm:block">Sistem Peminjaman Fasilitas • Portal Mahasiswa</p>
+                    </div>
+                </button>
+
+                <!-- Navigasi Desktop (3 Menu Utama POV Mahasiswa) -->
+                <nav class="hidden md:flex items-center gap-1.5 bg-white/5 p-1 rounded-xl border border-white/10" aria-label="Navigasi Utama">
+                    <button onclick="navigateTo('beranda')" data-nav="beranda" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                        Beranda
+                    </button>
+                    <button onclick="navigateTo('katalog')" data-nav="katalog" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                        Katalog Fasilitas
+                    </button>
+                    <button onclick="navigateTo('riwayat')" data-nav="riwayat" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                        Status Peminjaman
+                        <span id="nav-badge-count" class="px-1.5 py-0.2 text-[11px] rounded-full bg-unpam-gold text-unpam-navy font-bold">1</span>
+                    </button>
+                </nav>
+
+                <!-- Tombol Menu Mobile -->
+                <button onclick="toggleMobileMenu()" class="md:hidden p-2.5 rounded-xl text-white/80 hover:bg-white/10" aria-label="Buka Menu">
+                    <svg id="mobile-menu-icon" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Dropdown Navigasi Mobile -->
+            <div id="mobile-menu" class="hidden md:hidden pb-4 pt-2 border-t border-white/10 space-y-1.5">
+                <button onclick="navigateTo('beranda')" data-nav="beranda" class="nav-btn-mobile w-full text-left px-3.5 py-3 rounded-xl text-sm font-medium flex items-center justify-between">
+                    <span>Beranda & Panduan</span>
+                    <span class="text-xs opacity-60">Ringkasan</span>
+                </button>
+                <button onclick="navigateTo('katalog')" data-nav="katalog" class="nav-btn-mobile w-full text-left px-3.5 py-3 rounded-xl text-sm font-medium flex items-center justify-between">
+                    <span>Katalog Fasilitas</span>
+                    <span class="text-xs opacity-60">Pilih & Pinjam</span>
+                </button>
+                <button onclick="navigateTo('riwayat')" data-nav="riwayat" class="nav-btn-mobile w-full text-left px-3.5 py-3 rounded-xl text-sm font-medium flex items-center justify-between">
+                    <span>Status Peminjaman</span>
+                    <span id="mobile-badge-count" class="px-2 py-0.5 text-xs rounded-full bg-unpam-gold text-unpam-navy font-bold">1</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-10">
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 1: BERANDA                                        -->
+        <!-- ========================================================= -->
+        <section id="page-beranda" class="page-section active space-y-8">
+            <!-- Hero Banner dengan Latar Warm Ivory & Bingkai Latte -->
+            <div class="bg-unpam-ivory rounded-3xl border border-unpam-border p-6 sm:p-9 lg:p-10 shadow-sm">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div class="lg:col-span-7 space-y-5">
+                        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-unpam-latte/75 border border-unpam-border text-unpam-navy text-xs font-medium">
+                            <span class="w-1.5 h-1.5 rounded-full bg-unpam-gold"></span>
+                            Layanan Sarana & Prasarana Mahasiswa • Kampus Serang
+                        </div>
+                        <h1 class="font-serif text-2xl sm:text-4xl font-semibold text-unpam-navy leading-snug">
+                            Peminjaman Fasilitas Kampus yang Tertib dan Mudah Diakses.
+                        </h1>
+                        <p class="text-unpam-muted text-sm sm:text-base leading-relaxed max-w-xl">
+                            Melalui <strong class="text-unpam-ink font-semibold">SIMFAS (Sistem Peminjaman Fasilitas)</strong>, mahasiswa Universitas Pamulang Kampus Serang dapat mengecek ketersediaan ruang kuliah, laboratorium, aula, maupun perangkat pendukung secara langsung sebelum mengajukan izin pemakaian.
+                        </p>
+                        <div class="flex flex-wrap items-center gap-3 pt-1">
+                            <button onclick="navigateTo('katalog')" class="px-5 py-3 rounded-xl bg-unpam-navy hover:bg-unpam-navyHover text-white font-medium text-sm shadow-sm transition-all flex items-center gap-2">
+                                <span>Lihat Katalog Fasilitas</span>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                            </button>
+                            <button onclick="navigateTo('riwayat')" class="px-5 py-3 rounded-xl bg-unpam-sand hover:bg-unpam-latte/70 text-unpam-ink font-medium text-sm border border-unpam-border transition-all">
+                                Cek Pengajuan Saya
+                            </button>
+                        </div>
+
+                        <!-- Statistik Singkat -->
+                        <div class="grid grid-cols-3 gap-3 pt-4 border-t border-unpam-border/80">
+                            <div class="bg-unpam-sand/80 rounded-2xl p-3.5 border border-unpam-border/70">
+                                <p id="stat-total-jenis" class="text-xl sm:text-2xl font-bold text-unpam-navy">6</p>
+                                <p class="text-xs text-unpam-muted mt-0.5">Jenis Fasilitas</p>
+                            </div>
+                            <div class="bg-unpam-sand/80 rounded-2xl p-3.5 border border-unpam-border/70">
+                                <p id="stat-tersedia" class="text-xl sm:text-2xl font-bold text-emerald-800">12</p>
+                                <p class="text-xs text-unpam-muted mt-0.5">Unit Tersedia</p>
+                            </div>
+                            <div class="bg-unpam-sand/80 rounded-2xl p-3.5 border border-unpam-border/70">
+                                <p id="stat-pinjaman-saya" class="text-xl sm:text-2xl font-bold text-unpam-navy">1</p>
+                                <p class="text-xs text-unpam-muted mt-0.5">Pengajuan Aktif</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Foto Gedung / Lingkungan Kampus Alami -->
+                    <div class="lg:col-span-5">
+                        <div class="relative rounded-2xl overflow-hidden border border-unpam-border bg-unpam-latte aspect-[4/3] shadow-sm">
+                            <img src="kampus-serang.jpg"
+                                 alt="Gedung Perkuliahan Kampus Universitas Pamulang Serang"
+                                 onerror="handleImgFallback(this, 'Gedung Kampus UNPAM Serang')"
+                                 class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-unpam-navy/85 via-unpam-navy/20 to-transparent flex flex-col justify-end p-5 text-white">
+                                <p class="text-[11px] uppercase tracking-wider text-unpam-gold font-semibold">Universitas Pamulang</p>
+                                <p class="text-sm font-medium mt-0.5">Kampus Serang — Jl. Raya Jakarta Km 5, Kalodran</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panduan Navigasi & Ringkasan Kategori Fasilitas -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Deskripsi Navigasi Menu -->
+                <div class="bg-unpam-ivory rounded-2xl border border-unpam-border p-6 space-y-4">
+                    <div>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-unpam-gold">Panduan Menu</span>
+                        <h2 class="font-serif text-lg font-semibold text-unpam-navy mt-1">Deskripsi Navigasi SIMFAS</h2>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="p-3.5 rounded-xl bg-unpam-sand/90 border border-unpam-border/80 flex items-start gap-3">
+                            <span class="w-7 h-7 rounded-lg bg-unpam-navy text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+                            <div>
+                                <p class="text-sm font-semibold text-unpam-ink">Beranda</p>
+                                <p class="text-xs text-unpam-muted mt-0.5 leading-relaxed">Halaman utama berisi ringkasan ketersediaan sarana kampus, panduan penggunaan menu, dan alur pengajuan izin.</p>
+                            </div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-unpam-sand/90 border border-unpam-border/80 flex items-start gap-3">
+                            <span class="w-7 h-7 rounded-lg bg-unpam-navy text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+                            <div>
+                                <p class="text-sm font-semibold text-unpam-ink">Katalog Fasilitas</p>
+                                <p class="text-xs text-unpam-muted mt-0.5 leading-relaxed">Daftar lengkap laboratorium, ruang diskusi, aula, dan perangkat proyektor beserta jumlah stok yang tersedia. Klik <strong>Pinjam Sekarang</strong> pada fasilitas pilihan untuk membuka formulir pengajuan.</p>
+                            </div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-unpam-sand/90 border border-unpam-border/80 flex items-start gap-3">
+                            <span class="w-7 h-7 rounded-lg bg-unpam-navy text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+                            <div>
+                                <p class="text-sm font-semibold text-unpam-ink">Status Peminjaman</p>
+                                <p class="text-xs text-unpam-muted mt-0.5 leading-relaxed">Memantau status persetujuan izin dari bagian Sarpras UNPAM Serang serta mengunduh/melihat bukti pengajuan untuk pengambilan kunci atau alat.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ringkasan Fasilitas Kampus -->
+                <div class="bg-unpam-ivory rounded-2xl border border-unpam-border p-6 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-xs font-semibold uppercase tracking-wider text-unpam-gold">Sarana & Prasarana</span>
+                            <h2 class="font-serif text-lg font-semibold text-unpam-navy mt-1">Ringkasan Fasilitas Kampus</h2>
+                        </div>
+                        <button onclick="navigateTo('katalog')" class="text-xs font-semibold text-unpam-navy hover:underline">Lihat Semua &rarr;</button>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="p-3.5 rounded-xl bg-unpam-latte/45 border border-unpam-border flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-sm font-semibold text-unpam-ink">Laboratorium Komputer</p>
+                                <p class="text-xs text-unpam-muted mt-0.5">Praktikum pemrograman, jaringan, & pengolahan data mahasiswa.</p>
+                            </div>
+                            <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-unpam-ivory border border-unpam-border text-unpam-navy shrink-0">2 Lab</span>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-unpam-latte/45 border border-unpam-border flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-sm font-semibold text-unpam-ink">Ruang Diskusi & Aula Serbaguna</p>
+                                <p class="text-xs text-unpam-muted mt-0.5">Rapat organisasi kemahasiswaan (HIMA/UKM), seminar, & belajar kelompok.</p>
+                            </div>
+                            <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-unpam-ivory border border-unpam-border text-unpam-navy shrink-0">2 Ruang</span>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-unpam-latte/45 border border-unpam-border flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-sm font-semibold text-unpam-ink">Perangkat Proyektor & Audio</p>
+                                <p class="text-xs text-unpam-muted mt-0.5">LCD Proyektor portable beserta layar tripod dan sound system untuk presentasi.</p>
+                            </div>
+                            <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-unpam-ivory border border-unpam-border text-unpam-navy shrink-0">9 Unit</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alur Peminjaman 4 Langkah -->
+            <div class="bg-unpam-latte/50 rounded-2xl border border-unpam-border p-6">
+                <h2 class="font-serif text-base font-semibold text-unpam-navy mb-4">Alur Pengajuan Izin Mahasiswa</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <div class="bg-unpam-ivory p-4 rounded-xl border border-unpam-border">
+                        <p class="text-xs font-bold text-unpam-gold">Langkah 01</p>
+                        <p class="text-sm font-semibold text-unpam-ink mt-1">Pilih di Katalog</p>
+                        <p class="text-xs text-unpam-muted mt-1">Cek status ketersediaan dan masukkan jumlah unit yang diperlukan.</p>
+                    </div>
+                    <div class="bg-unpam-ivory p-4 rounded-xl border border-unpam-border">
+                        <p class="text-xs font-bold text-unpam-gold">Langkah 02</p>
+                        <p class="text-sm font-semibold text-unpam-ink mt-1">Isi Formulir Izin</p>
+                        <p class="text-xs text-unpam-muted mt-1">Klik <em>Pinjam Sekarang</em> lalu lengkapi identitas mahasiswa & keperluan.</p>
+                    </div>
+                    <div class="bg-unpam-ivory p-4 rounded-xl border border-unpam-border">
+                        <p class="text-xs font-bold text-unpam-gold">Langkah 03</p>
+                        <p class="text-sm font-semibold text-unpam-ink mt-1">Verifikasi Sarpras</p>
+                        <p class="text-xs text-unpam-muted mt-1">Pantau persetujuan pengajuan Anda melalui halaman Status Peminjaman.</p>
+                    </div>
+                    <div class="bg-unpam-ivory p-4 rounded-xl border border-unpam-border">
+                        <p class="text-xs font-bold text-unpam-gold">Langkah 04</p>
+                        <p class="text-sm font-semibold text-unpam-ink mt-1">Ambil & Gunakan</p>
+                        <p class="text-xs text-unpam-muted mt-1">Tunjukkan kode bukti pengajuan + KTM aktif di loket Sarpras UNPAM Serang.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 2: KATALOG FASILITAS                               -->
+        <!-- ========================================================= -->
+        <section id="page-katalog" class="page-section space-y-6">
+            <div class="bg-unpam-ivory rounded-2xl border border-unpam-border p-5 sm:p-6">
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                    <div>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-unpam-gold">UNPAM Kampus Serang</span>
+                        <h1 class="font-serif text-2xl font-semibold text-unpam-navy mt-1">Katalog Fasilitas Kampus</h1>
+                        <p class="text-sm text-unpam-muted mt-1">Pilih fasilitas yang tersedia, atur jumlah pinjam, lalu tekan <strong>Pinjam Sekarang</strong> untuk membuka formulir.</p>
+                    </div>
+
+                    <!-- Pencarian -->
+                    <div class="w-full md:w-72 relative">
+                        <input type="text" id="search-fasilitas" oninput="renderKatalog()" placeholder="Cari lab, aula, proyektor..."
+                               class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-unpam-sand/80 border border-unpam-border text-sm text-unpam-ink placeholder:text-unpam-muted">
+                        <svg class="w-4 h-4 text-unpam-muted absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    </div>
+                </div>
+
+                <!-- Filter Kategori -->
+                <div class="flex items-center gap-2 overflow-x-auto pt-4 mt-4 border-t border-unpam-border/70">
+                    <button onclick="setKategoriFilter('Semua')" data-filter="Semua" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-all">Semua Fasilitas</button>
+                    <button onclick="setKategoriFilter('Laboratorium')" data-filter="Laboratorium" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-all">Laboratorium</button>
+                    <button onclick="setKategoriFilter('Ruangan & Aula')" data-filter="Ruangan & Aula" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-all">Ruangan & Aula</button>
+                    <button onclick="setKategoriFilter('Perangkat')" data-filter="Perangkat" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-all">Perangkat & Proyektor</button>
+                </div>
+            </div>
+
+            <!-- Grid Kartu Fasilitas -->
+            <div id="katalog-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Diisi melalui JavaScript -->
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 3: FORMULIR PEMINJAMAN (Hanya muncul saat klik Pinjam Sekarang) -->
+        <!-- ========================================================= -->
+        <section id="page-formulir" class="page-section space-y-6">
+            <div class="max-w-3xl mx-auto space-y-5">
+                <!-- Tombol Kembali ke Katalog -->
+                <div>
+                    <button onclick="navigateTo('katalog')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-unpam-ivory hover:bg-unpam-latte/60 text-unpam-navy text-xs font-medium border border-unpam-border transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                        Kembali ke Katalog Fasilitas
+                    </button>
+                </div>
+
+                <!-- Ringkasan Fasilitas yang Dipilih -->
+                <div id="selected-facility-banner" class="bg-unpam-latte/65 rounded-2xl border border-unpam-border p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <img id="form-preview-img" src="" alt="Preview Fasilitas" class="w-16 h-16 rounded-xl object-cover border border-unpam-border bg-unpam-ivory shrink-0">
+                        <div>
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-unpam-navy/70">Fasilitas Dipilih</span>
+                            <h2 id="form-preview-nama" class="font-serif text-base sm:text-lg font-semibold text-unpam-navy">Nama Fasilitas</h2>
+                            <p id="form-preview-lokasi" class="text-xs text-unpam-muted mt-0.5">Lokasi Gedung</p>
+                        </div>
+                    </div>
+                    <div class="text-left sm:text-right bg-unpam-ivory px-3.5 py-2 rounded-xl border border-unpam-border w-full sm:w-auto">
+                        <p class="text-[11px] text-unpam-muted">Ketersediaan Saat Ini</p>
+                        <p id="form-preview-stok" class="text-sm font-bold text-emerald-800">Tersedia</p>
+                    </div>
+                </div>
+
+                <!-- Card Formulir Peminjaman -->
+                <div class="bg-unpam-ivory rounded-2xl border border-unpam-border p-6 sm:p-8 shadow-sm">
+                    <div class="border-b border-unpam-border pb-4 mb-6">
+                        <h1 class="font-serif text-xl sm:text-2xl font-semibold text-unpam-navy">Formulir Pengajuan Peminjaman</h1>
+                        <p class="text-xs sm:text-sm text-unpam-muted mt-1">Lengkapi data diri mahasiswa dan rincian jadwal pemakaian fasilitas UNPAM Kampus Serang.</p>
+                    </div>
+
+                    <form id="form-peminjaman" onsubmit="submitPeminjaman(event)" class="space-y-6">
+                        <input type="hidden" id="input-fasilitas-id">
+
+                        <!-- Bagian 1: Identitas Mahasiswa -->
+                        <div class="space-y-4">
+                            <h3 class="text-xs font-semibold uppercase tracking-wider text-unpam-navy">1. Identitas Mahasiswa Peminjam</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="input-nama" class="block text-xs font-medium text-unpam-ink mb-1.5">Nama Lengkap Mahasiswa <span class="text-rose-700">*</span></label>
+                                    <input type="text" id="input-nama" required placeholder="Contoh: Raka Pratama Wijaya"
+                                           class="w-full px-3.5 py-2.5 rounded-xl bg-unpam-sand/75 border border-unpam-border text-sm text-unpam-ink">
+                                </div>
+                                <div>
+                                    <label for="input-nim" class="block text-xs font-medium text-unpam-ink mb-1.5">Nomor Induk Mahasiswa (NIM) <span class="text-rose-700">*</span></label>
+                                    <input type="text" id="input-nim" required pattern="[0-9]{8,15}" placeholder="Contoh: 221011400421"
+                                           class="w-full px-3.5 py-2.5 rounded-xl bg-unpam-sand/75 border border-unpam-border text-sm text-unpam-ink">
+                                </div>
+                                <div>
+                                    <label for="input-kelas" class="block text-xs font-medium text-unpam-ink mb-1.5">Kelas & Semester <span class="text-rose-700">*</span></label>
+                                    <input type="text" id="input-kelas" required placeholder="Contoh: 05TPLP003 / Reguler B"
+                                           class="w-full px-3.5 py-2.5 rounded-xl bg-unpam-sand/75 border border-unpam-border text-sm text-unpam-ink">
+                                </div>
+                                <div>
+                                    <label for="input-prodi" class="block text-xs font-medium text-unpam-ink mb-1.5">Program Studi <span class="text-rose-700">*</span></label>
+                                    <select id="input-prodi" required class="w-full px-3.5 py-2.5 rounded-xl bg-unpam-sand/75 border border-unpam-border text-sm text-unpam-ink">
+                                        <option value="">-- Pilih Program Studi --</option>
+                                        <option value="Teknik Informatika (S1)">Teknik Informatika (S1)</option>
+                                        <option value="Sistem Informasi (S1)">Sistem Informasi (S1)</option>
+                                        <option value="Manajemen (S1)">Manajemen (S1)</option>
+                                        <option value="Akuntansi (S1)">Akuntansi (S1)</option>
+                                        <option value="Ilmu Hukum (S1)">Ilmu Hukum (S1)</option>
+                                        <option value="Administrasi Negara (S1)">Administrasi Negara (S1)</option>
+                                        <option value="Matematika (S1)">Matematika (S1)</option>
+                                    </select>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label for="input-wa" class="block text-xs font-medium text-unpam-ink mb-1.5">Nomor WhatsApp Aktif <span class="text-rose-700">*</span></label>
+                                    <input type="tel" id="input-wa" required placeholder="Contoh: 081288991122 (untuk konfirmasi Sarpras)"
+                                           class="w-full px-3.5 py-2.5 rounded-xl bg-unpam-sand/75 border border-unpam-border text-sm text-unpam-ink">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bagian 2: Detail Peminjaman & Jadwal -->
+                        <div class="space-y-4 pt-5 border-t border-unpam-border/80">
+                            <h3 class="text-xs font-semibold uppercase tracking-wider text-unpam-navy">2. Rincian Fasilitas & Jadwal Pemakaian</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div class="sm:col-span-2">
+                                    <label for="input-fasilitas-nama" class="block text-xs font-medium text-unpam-ink mb-1.5">Fasilitas yang Dipinjam</label>
+                                    <input type="text" id="input-fasilitas-nama" readonly
+                                           class="w-full px-3.5 py-2.5 rounded-xl bg-unpam-latte/60 border border-unpam-border text-sm font-medium text-unpam-navy cursor-not-allowed">
+                                </div>
+                                <div>
+                                    <label for="input-jumlah" class="block text-xs font-medium text-unpam-ink mb-1.5">Jumlah Unit/Ruang <span class="text-rose-700">*</span></label>
+                                    <input type="number" id="input-jumlah" min="1" value="1" required
+                                           class="w-full px-3.5 py-2.5 rounded-xl bg-unpam-sand/75 border border-unpam-border text-sm text-unpam-ink font-semibold">
+                                    <p id="stok-helper" class="text-[11px] text-unpam-muted mt-1">Maksimal sesuai stok tersedia.</p>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <label for="input-tanggal" class="block text-xs font-medium text-unpam-ink mb-1.5">Tanggal Pinjam <span class="text-rose-700">*</span></label>
+                                    <input type="date" id="input-tanggal" required
+                                           class="w-full px-3.5 py-2.5 rounded-xl bg-unpam-sand/75 border border-unpam-border text-sm text-unpam-ink">
+                                </div>
+                                <div>
+                                    <label for="input-jam-mulai" class="block text-xs font-medium text-unpam-ink mb-1.5">Jam Mulai <span class="text-rose-700">*</span></label>
+                                    <input type="time" id="input-jam-mulai" required value="08:00"
+                                           class="w-full px-3.5 py-2.5 rounded-xl bg-unpam-sand/75 border border-unpam-border text-sm text-unpam-ink">
+                                </div>
+                                <div>
+                                    <label for="input-jam-selesai" class="block text-xs font-medium text-unpam-ink mb-1.5">Jam Selesai <span class="text-rose-700">*</span></label>
+                                    <input type="time" id="input-jam-selesai" required value="11:00"
+                                           class="w-full px-3.5 py-2.5 rounded-xl bg-unpam-sand/75 border border-unpam-border text-sm text-unpam-ink">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="input-pj" class="block text-xs font-medium text-unpam-ink mb-1.5">Dosen Pengampu / Pembina Organisasi <span class="text-rose-700">*</span></label>
+                                <input type="text" id="input-pj" required placeholder="Contoh: Bpk. Ahmad Fauzi, M.Kom. / Pembina HIMA TI"
+                                       class="w-full px-3.5 py-2.5 rounded-xl bg-unpam-sand/75 border border-unpam-border text-sm text-unpam-ink">
+                            </div>
+
+                            <div>
+                                <label for="input-keperluan" class="block text-xs font-medium text-unpam-ink mb-1.5">Keperluan Peminjaman <span class="text-rose-700">*</span></label>
+                                <textarea id="input-keperluan" rows="3" required placeholder="Jelaskan kegiatan secara singkat, jumlah peserta, serta kebutuhan tambahan jika ada..."
+                                          class="w-full px-3.5 py-2.5 rounded-xl bg-unpam-sand/75 border border-unpam-border text-sm text-unpam-ink"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Persetujuan Tata Tertib -->
+                        <label class="flex items-start gap-3 p-3.5 rounded-xl bg-unpam-sand border border-unpam-border cursor-pointer">
+                            <input type="checkbox" id="input-setuju" required class="mt-0.5 rounded border-unpam-border text-unpam-navy focus:ring-unpam-navy">
+                            <span class="text-xs text-unpam-muted leading-relaxed">
+                                Saya bersedia menyerahkan <strong class="text-unpam-ink">KTM asli UNPAM Serang</strong> sebagai jaminan saat pengambilan kunci/alat, menjaga kebersihan fasilitas, dan mengembalikannya tepat waktu.
+                            </span>
+                        </label>
+
+                        <!-- Tombol Aksi -->
+                        <div class="flex flex-col-reverse sm:flex-row items-center justify-end gap-3 pt-2">
+                            <button type="button" onclick="navigateTo('katalog')" class="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-unpam-border bg-unpam-sand text-unpam-ink text-sm font-medium hover:bg-unpam-latte/70 transition-colors">
+                                Batal
+                            </button>
+                            <button type="submit" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-unpam-navy hover:bg-unpam-navyHover text-white text-sm font-semibold shadow-sm transition-all">
+                                Kirim Pengajuan Peminjaman
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 4: STATUS PEMINJAMAN (POV MAHASISWA)              -->
+        <!-- ========================================================= -->
+        <section id="page-riwayat" class="page-section space-y-6">
+            <div class="bg-unpam-ivory rounded-2xl border border-unpam-border p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-unpam-gold">Portal Mahasiswa</span>
+                    <h1 class="font-serif text-2xl font-semibold text-unpam-navy mt-1">Status Peminjaman Saya</h1>
+                    <p class="text-sm text-unpam-muted mt-1">Daftar pengajuan peminjaman fasilitas yang telah Anda kirim ke Sarpras UNPAM Serang.</p>
+                </div>
+                <button onclick="navigateTo('katalog')" class="px-4 py-2.5 rounded-xl bg-unpam-navy hover:bg-unpam-navyHover text-white text-xs sm:text-sm font-medium transition-all self-start sm:self-auto">
+                    + Pinjam Fasilitas Lain
+                </button>
+            </div>
+
+            <!-- Daftar Pengajuan Mahasiswa -->
+            <div id="riwayat-list" class="space-y-4">
+                <!-- Diisi melalui JavaScript -->
+            </div>
+
+            <!-- Informasi Pengambilan di Kampus Serang -->
+            <div class="bg-unpam-navy text-white rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border border-unpam-navy">
+                <div class="space-y-1">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-unpam-gold">Loket Sarana & Prasarana</p>
+                    <p class="text-sm font-medium">Gedung Rektorat Lt. 1, Universitas Pamulang Kampus Serang</p>
+                    <p class="text-xs text-white/75">Jam Layanan Pengambilan Kunci & Perangkat: Senin – Sabtu, 07.30 – 20.00 WIB.</p>
+                </div>
+                <span class="px-3.5 py-2 rounded-xl bg-white/10 text-xs text-unpam-gold font-medium border border-white/15 shrink-0">
+                    Wajib Membawa KTM Aktif
+                </span>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-unpam-navy text-white/80 border-t border-white/10 mt-12">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+            <p class="font-medium text-white">SIMFAS — Sistem Peminjaman Fasilitas Universitas Pamulang (Kampus Serang)</p>
+            <p class="text-white/60">Layanan Kemahasiswaan & Sarana Prasarana • Serang, Banten</p>
+        </div>
+    </footer>
+
+    <!-- Modal Bukti Pengajuan Mahasiswa -->
+    <div id="modal-bukti" class="fixed inset-0 z-50 hidden bg-unpam-ink/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-unpam-ivory rounded-2xl max-w-md w-full p-6 border border-unpam-border shadow-xl space-y-4">
+            <div class="flex items-center justify-between border-b border-unpam-border pb-3">
+                <div>
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-unpam-gold">Kartu Kendali Peminjaman</p>
+                    <h3 class="font-serif text-lg font-semibold text-unpam-navy">Bukti Pengajuan Mahasiswa</h3>
+                </div>
+                <button onclick="tutupModalBukti()" class="p-1.5 rounded-lg text-unpam-muted hover:bg-unpam-latte/60">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div id="modal-bukti-content" class="space-y-3 text-sm">
+                <!-- Diisi dinamis -->
+            </div>
+            <div class="pt-3 border-t border-unpam-border flex justify-end gap-2">
+                <button onclick="tutupModalBukti()" class="px-4 py-2 rounded-xl bg-unpam-navy text-white text-xs font-semibold hover:bg-unpam-navyHover">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Cek Jadwal Pemakaian Aktif (Saat Fasilitas Penuh / Tidak Tersedia) -->
+    <div id="modal-jadwal" class="fixed inset-0 z-50 hidden bg-unpam-ink/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-unpam-ivory rounded-2xl max-w-md w-full p-6 border border-unpam-border shadow-xl space-y-4">
+            <div class="flex items-center justify-between border-b border-unpam-border pb-3">
+                <div>
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-unpam-gold">Informasi Ketersediaan</p>
+                    <h3 class="font-serif text-lg font-semibold text-unpam-navy">Jadwal Pemakaian Aktif</h3>
+                </div>
+                <button onclick="tutupModalJadwal()" class="p-1.5 rounded-lg text-unpam-muted hover:bg-unpam-latte/60">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div id="modal-jadwal-content" class="space-y-3 text-sm">
+                <!-- Diisi dinamis -->
+            </div>
+            <div id="modal-jadwal-actions" class="pt-3 border-t border-unpam-border flex flex-col-reverse sm:flex-row justify-end gap-2">
+                <!-- Diisi dinamis -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- LOGIKA JAVASCRIPT                                         -->
+    <!-- ========================================================= -->
+    <script>
+        const STORAGE_KEY_FASILITAS = 'simfas_unpam_serang_fasilitas_v2';
+        const STORAGE_KEY_RIWAYAT = 'simfas_unpam_serang_riwayat_v2';
+
+        // Data Awal Fasilitas Universitas Pamulang Kampus Serang
+        const defaultDaftarFasilitas = [
+            {
+                id: 'fas-1',
+                nama: 'Lab Komputer Sistem Informasi A',
+                kategori: 'Laboratorium',
+                lokasi: 'Gedung Utama Lt. 3 — Ruang 302',
+                kapasitas: '40 Unit PC (Core i7, RAM 16GB)',
+                totalStok: 1,
+                tersedia: 1,
+                estimasiSelesai: null,
+                jadwalAktif: [],
+                gambar: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=900&q=85',
+                deskripsi: 'Dilengkapi jaringan LAN berkecepatan tinggi, proyektor kelas, dan perangkat lunak pemrograman serta basis data.'
+            },
+            {
+                id: 'fas-2',
+                nama: 'Lab Komputer Jaringan & Rekayasa B',
+                kategori: 'Laboratorium',
+                lokasi: 'Gedung Utama Lt. 3 — Ruang 305',
+                kapasitas: '36 Unit PC + Mikrotik & Cisco Kit',
+                totalStok: 1,
+                tersedia: 0,
+                estimasiSelesai: 'Hari ini, 15.30 WIB',
+                jamBerikutnya: '16:00',
+                jadwalAktif: [
+                    { waktu: '08:00 – 12:00 WIB', kegiatan: 'Praktikum Jaringan Komputer (Kelas 05TPLP002)', status: 'Selesai' },
+                    { waktu: '13:00 – 15:30 WIB', kegiatan: 'Pelatihan Sertifikasi Mikrotik HIMA TI', status: 'Sedang Berlangsung' },
+                    { waktu: '16:00 – 21:00 WIB', kegiatan: 'Slot Kosong (Dapat Diajukan)', status: 'Tersedia' }
+                ],
+                gambar: 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=900&q=85',
+                deskripsi: 'Digunakan untuk praktikum jaringan komputer, sistem operasi, serta penelitian tugas akhir mahasiswa.'
+            },
+            {
+                id: 'fas-3',
+                nama: 'Aula Serbaguna UNPAM Serang',
+                kategori: 'Ruangan & Aula',
+                lokasi: 'Gedung Utama Lt. 4 — Aula Utama',
+                kapasitas: '250 Kursi + Panggung & Sound System',
+                totalStok: 1,
+                tersedia: 1,
+                estimasiSelesai: null,
+                jadwalAktif: [],
+                gambar: 'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=900&q=85',
+                deskripsi: 'Ruang pertemuan berkapasitas besar untuk seminar akademik, kuliah umum, dan kegiatan organisasi kemahasiswaan.'
+            },
+            {
+                id: 'fas-4',
+                nama: 'Ruang Diskusi Perpustakaan',
+                kategori: 'Ruangan & Aula',
+                lokasi: 'Gedung Perpustakaan Lt. 2',
+                kapasitas: '14 Kursi + Papan Tulis Kaca & TV LED',
+                totalStok: 2,
+                tersedia: 1,
+                estimasiSelesai: null,
+                jadwalAktif: [],
+                gambar: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=85',
+                deskripsi: 'Ruang kedap suara yang nyaman untuk rapat koordinasi panitia acara kampus, bimbingan skripsi, dan kerja kelompok.'
+            },
+            {
+                id: 'fas-5',
+                nama: 'Paket LCD Proyektor Epson & Layar',
+                kategori: 'Perangkat',
+                lokasi: 'Loket Sarpras — Gedung Rektorat Lt. 1',
+                kapasitas: '1 Set (Proyektor HDMI + Layar Tripod)',
+                totalStok: 6,
+                tersedia: 5,
+                estimasiSelesai: null,
+                jadwalAktif: [],
+                gambar: 'https://images.unsplash.com/photo-1517502884422-41eaead166d4?auto=format&fit=crop&w=900&q=85',
+                deskripsi: 'Perangkat presentasi portabel lengkap dengan kabel HDMI panjang, konverter Type-C, dan tas penyimpanan.'
+            },
+            {
+                id: 'fas-6',
+                nama: 'Portable Wireless Speaker & Mic',
+                kategori: 'Perangkat',
+                lokasi: 'Loket Sarpras — Gedung Rektorat Lt. 1',
+                kapasitas: '1 Unit Speaker + 2 Mic Wireless',
+                totalStok: 3,
+                tersedia: 3,
+                estimasiSelesai: null,
+                jadwalAktif: [],
+                gambar: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=900&q=85',
+                deskripsi: 'Pengeras suara baterai isi ulang untuk mendukung kegiatan diskusi terbuka, rapat UKM, dan acara mahasiswa.'
+            }
+        ];
+
+        const defaultRiwayatPeminjaman = [
+            {
+                kode: 'SIMFAS-SRG-104',
+                namaMahasiswa: 'Nadia Putri Ramadhani',
+                nim: '221011400289',
+                kelas: '05TPLP001',
+                prodi: 'Teknik Informatika (S1)',
+                wa: '081294550123',
+                fasilitasId: 'fas-5',
+                fasilitasNama: 'Paket LCD Proyektor Epson & Layar',
+                jumlah: 1,
+                tanggal: new Date().toISOString().split('T')[0],
+                jamMulai: '13:00',
+                jamSelesai: '15:30',
+                pj: 'Ibu Siti Rahmawati, M.Kom.',
+                keperluan: 'Presentasi proposal proyek mata kuliah Rekayasa Perangkat Lunak di Ruang 204.',
+                status: 'Disetujui Sarpras',
+                waktuPengajuan: 'Hari ini, 09:15 WIB'
+            },
+            {
+                kode: 'SIMFAS-SRG-108',
+                namaMahasiswa: 'Raka Pratama Wijaya',
+                nim: '221011400421',
+                kelas: '05TPLP003',
+                prodi: 'Sistem Informasi (S1)',
+                wa: '081387442910',
+                fasilitasId: 'fas-4',
+                fasilitasNama: 'Ruang Diskusi Perpustakaan',
+                jumlah: 1,
+                tanggal: new Date().toISOString().split('T')[0],
+                jamMulai: '10:00',
+                jamSelesai: '12:30',
+                pj: 'Bpk. Ahmad Fauzi, M.Kom.',
+                keperluan: 'Rapat koordinasi panitia seminar nasional himpunan mahasiswa dan penyusunan proposal kegiatan.',
+                status: 'Disetujui Sarpras',
+                waktuPengajuan: 'Kemarin, 15:40 WIB'
+            }
+        ];
+
+        // Muat data dari localStorage browser perangkat saat ini
+        function muatDataLokal() {
+            try {
+                const savedFasilitas = localStorage.getItem(STORAGE_KEY_FASILITAS);
+                const savedRiwayat = localStorage.getItem(STORAGE_KEY_RIWAYAT);
+                return {
+                    fasilitas: savedFasilitas ? JSON.parse(savedFasilitas) : JSON.parse(JSON.stringify(defaultDaftarFasilitas)),
+                    riwayat: savedRiwayat ? JSON.parse(savedRiwayat) : JSON.parse(JSON.stringify(defaultRiwayatPeminjaman))
+                };
+            } catch (e) {
+                return {
+                    fasilitas: JSON.parse(JSON.stringify(defaultDaftarFasilitas)),
+                    riwayat: JSON.parse(JSON.stringify(defaultRiwayatPeminjaman))
+                };
+            }
+        }
+
+        function simpanDataLokal() {
+            try {
+                localStorage.setItem(STORAGE_KEY_FASILITAS, JSON.stringify(daftarFasilitas));
+                localStorage.setItem(STORAGE_KEY_RIWAYAT, JSON.stringify(riwayatPeminjaman));
+            } catch (e) {
+                // Abaikan jika penyimpanan lokal dibatasi mode privat browser
+            }
+        }
+
+        const dataAwal = muatDataLokal();
+        let daftarFasilitas = dataAwal.fasilitas;
+        let riwayatPeminjaman = dataAwal.riwayat;
+        let activeKategori = 'Semua';
+
+        // Navigasi Multi-Halaman
+        function navigateTo(pageId) {
+            document.querySelectorAll('.page-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            const target = document.getElementById('page-' + pageId);
+            if (target) target.classList.add('active');
+
+            // Highlight menu navigasi aktif (hanya untuk 3 menu utama)
+            const navHighlight = pageId === 'formulir' ? 'katalog' : pageId;
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isActive = btn.dataset.nav === navHighlight;
+                btn.className = isActive
+                    ? 'nav-btn px-4 py-2 rounded-lg text-sm font-semibold bg-white text-unpam-navy shadow-xs transition-all flex items-center gap-2'
+                    : 'nav-btn px-4 py-2 rounded-lg text-sm font-medium text-white/80 hover:text-white hover:bg-white/10 transition-all flex items-center gap-2';
+            });
+
+            document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+                const isActive = btn.dataset.nav === navHighlight;
+                btn.className = isActive
+                    ? 'nav-btn-mobile w-full text-left px-3.5 py-3 rounded-xl text-sm font-semibold bg-white text-unpam-navy flex items-center justify-between'
+                    : 'nav-btn-mobile w-full text-left px-3.5 py-3 rounded-xl text-sm font-medium text-white/85 hover:bg-white/10 flex items-center justify-between';
+            });
+
+            // Tutup menu mobile
+            document.getElementById('mobile-menu').classList.add('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        // Filter Kategori Katalog
+        function setKategoriFilter(kategori) {
+            activeKategori = kategori;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                const isSelected = btn.dataset.filter === kategori;
+                btn.className = isSelected
+                    ? 'filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-unpam-navy text-white shadow-xs whitespace-nowrap transition-all'
+                    : 'filter-btn px-3.5 py-2 rounded-xl text-xs font-medium bg-unpam-sand text-unpam-ink border border-unpam-border hover:bg-unpam-latte/60 whitespace-nowrap transition-all';
+            });
+            renderKatalog();
+        }
+
+        // Render Katalog Fasilitas
+        function renderKatalog() {
+            const grid = document.getElementById('katalog-grid');
+            const keyword = (document.getElementById('search-fasilitas')?.value || '').toLowerCase().trim();
+
+            const filtered = daftarFasilitas.filter(item => {
+                const cocokKategori = activeKategori === 'Semua' || item.kategori === activeKategori;
+                const cocokKeyword = item.nama.toLowerCase().includes(keyword) ||
+                                     item.lokasi.toLowerCase().includes(keyword) ||
+                                     item.deskripsi.toLowerCase().includes(keyword);
+                return cocokKategori && cocokKeyword;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-unpam-ivory rounded-2xl border border-unpam-border p-10 text-center space-y-2">
+                        <p class="font-serif text-lg font-semibold text-unpam-navy">Fasilitas tidak ditemukan</p>
+                        <p class="text-xs text-unpam-muted">Coba ubah kata kunci pencarian atau pilih kategori lain.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(item => {
+                const isAvailable = item.tersedia > 0;
+                const statusBadge = isAvailable
+                    ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                         Tersedia (${item.tersedia}/${item.totalStok})
+                       </span>`
+                    : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200">
+                         <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
+                         Tidak Tersedia (0/${item.totalStok})
+                       </span>`;
+
+                return `
+                    <article class="bg-unpam-ivory rounded-2xl border border-unpam-border overflow-hidden flex flex-col justify-between shadow-xs hover:border-unpam-navy/40 transition-all">
+                        <div>
+                            <div class="relative aspect-[16/10] bg-unpam-latte overflow-hidden border-b border-unpam-border/70">
+                                <img src="${item.gambar}" alt="${item.nama}"
+                                     onerror="handleImgFallback(this, '${item.nama.replace(/'/g, '')}')"
+                                     class="w-full h-full object-cover">
+                                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-unpam-navy/90 text-white text-[11px] font-medium backdrop-blur-xs">
+                                    ${item.kategori}
+                                </span>
+                            </div>
+
+                            <div class="p-5 space-y-3">
+                                <div class="flex items-start justify-between gap-2">
+                                    ${statusBadge}
+                                </div>
+
+                                <div>
+                                    <h3 class="font-serif text-lg font-semibold text-unpam-navy leading-snug">${item.nama}</h3>
+                                    <p class="text-xs text-unpam-muted mt-1">${item.lokasi}</p>
+                                </div>
+
+                                <p class="text-xs text-unpam-ink/85 leading-relaxed">${item.deskripsi}</p>
+
+                                <div class="p-2.5 rounded-xl bg-unpam-sand border border-unpam-border/80 text-xs text-unpam-muted">
+                                    <span class="font-semibold text-unpam-ink">Spesifikasi:</span> ${item.kapasitas}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Kontrol Jumlah & Tombol Pinjam Sekarang / Cek Jadwal -->
+                        <div class="px-5 pb-5 pt-3 border-t border-unpam-border/70">
+                            ${isAvailable ? `
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-24">
+                                        <label for="qty-${item.id}" class="block text-[10px] font-medium text-unpam-muted mb-1">Jumlah Pinjam</label>
+                                        <input type="number" id="qty-${item.id}" min="1" max="${item.tersedia}" value="1"
+                                               class="w-full px-2.5 py-2 rounded-xl bg-unpam-sand border border-unpam-border text-sm font-semibold text-center text-unpam-ink">
+                                    </div>
+                                    <button onclick="bukaFormulirPinjam('${item.id}')"
+                                            class="flex-1 mt-4 py-2.5 px-4 rounded-xl bg-unpam-navy hover:bg-unpam-navyHover text-white text-xs sm:text-sm font-semibold shadow-xs transition-all">
+                                        Pinjam Sekarang
+                                    </button>
+                                </div>
+                            ` : `
+                                <div class="space-y-2.5">
+                                    <div class="px-3 py-2 rounded-xl bg-amber-50/90 border border-amber-200/90 text-[11px] text-amber-900 flex items-center justify-between gap-2">
+                                        <span>Estimasi selesai:</span>
+                                        <strong class="font-semibold">${item.estimasiSelesai || 'Menunggu pengembalian'}</strong>
+                                    </div>
+                                    <button onclick="bukaModalJadwal('${item.id}')"
+                                            class="w-full py-2.5 px-4 rounded-xl bg-unpam-sand hover:bg-unpam-latte text-unpam-navy border border-unpam-border text-xs font-semibold transition-colors flex items-center justify-center gap-1.5">
+                                        <svg class="w-4 h-4 text-unpam-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                        Cek Jadwal Pemakaian Aktif
+                                    </button>
+                                </div>
+                            `}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        // Modal Cek Jadwal Pemakaian Aktif saat fasilitas penuh
+        function bukaModalJadwal(fasilitasId) {
+            const item = daftarFasilitas.find(f => f.id === fasilitasId);
+            if (!item) return;
+
+            const daftarSlot = (item.jadwalAktif && item.jadwalAktif.length > 0)
+                ? item.jadwalAktif
+                : [
+                    { waktu: '08:00 – 15:30 WIB', kegiatan: 'Sedang digunakan oleh peminjam aktif', status: 'Sedang Berlangsung' },
+                    { waktu: '16:00 – 20:30 WIB', kegiatan: 'Slot Kosong (Dapat Diajukan)', status: 'Tersedia' }
+                ];
+
+            document.getElementById('modal-jadwal-content').innerHTML = `
+                <div class="p-3.5 rounded-xl bg-unpam-latte/60 border border-unpam-border">
+                    <p class="font-serif font-semibold text-unpam-navy text-base">${item.nama}</p>
+                    <p class="text-xs text-unpam-muted mt-0.5">${item.lokasi}</p>
+                </div>
+
+                <div class="space-y-2">
+                    <p class="text-xs font-semibold text-unpam-ink">Rincian Jadwal Hari Ini:</p>
+                    ${daftarSlot.map(slot => {
+                        const isSedang = slot.status === 'Sedang Berlangsung';
+                        const isKosong = slot.status === 'Tersedia';
+                        const badgeClass = isKosong
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            : isSedang
+                                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                : 'bg-stone-100 text-stone-600 border-stone-200';
+                        return `
+                            <div class="p-3 rounded-xl bg-unpam-sand border border-unpam-border/80 flex items-start justify-between gap-2.5 text-xs">
+                                <div>
+                                    <p class="font-semibold text-unpam-navy">${slot.waktu}</p>
+                                    <p class="text-unpam-muted mt-0.5">${slot.kegiatan}</p>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-md border text-[11px] font-medium shrink-0 ${badgeClass}">
+                                    ${slot.status}
+                                </span>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+
+                <p class="text-[11px] text-unpam-muted leading-relaxed">
+                    Anda tetap dapat mengajukan peminjaman untuk <strong>sesi berikutnya</strong> setelah pemakaian aktif selesai atau untuk tanggal perkuliahan lainnya.
+                </p>
+            `;
+
+            document.getElementById('modal-jadwal-actions').innerHTML = `
+                <button onclick="tutupModalJadwal()" class="px-4 py-2 rounded-xl border border-unpam-border bg-unpam-sand text-unpam-ink text-xs font-medium hover:bg-unpam-latte/70">
+                    Tutup
+                </button>
+                <button onclick="ajukanJadwalBerikutnya('${item.id}')" class="px-4 py-2 rounded-xl bg-unpam-navy hover:bg-unpam-navyHover text-white text-xs font-semibold">
+                    Ajukan Jadwal Berikutnya &rarr;
+                </button>
+            `;
+
+            document.getElementById('modal-jadwal').classList.remove('hidden');
+        }
+
+        function tutupModalJadwal() {
+            document.getElementById('modal-jadwal').classList.add('hidden');
+        }
+
+        function ajukanJadwalBerikutnya(fasilitasId) {
+            tutupModalJadwal();
+            bukaFormulirPinjam(fasilitasId, true);
+        }
+
+        // Buka Halaman Formulir saat mahasiswa klik "Pinjam Sekarang" atau "Ajukan Jadwal Berikutnya"
+        function bukaFormulirPinjam(fasilitasId, untukJadwalBerikutnya = false) {
+            const item = daftarFasilitas.find(f => f.id === fasilitasId);
+            if (!item) return;
+
+            if (!untukJadwalBerikutnya && item.tersedia <= 0) {
+                showToast('Fasilitas Tidak Tersedia', 'Silakan cek jadwal pemakaian aktif terlebih dahulu.', 'warning');
+                return;
+            }
+
+            const qtyInput = document.getElementById('qty-' + fasilitasId);
+            const maxBoleh = untukJadwalBerikutnya ? item.totalStok : item.tersedia;
+            let jumlahDipilih = qtyInput ? parseInt(qtyInput.value, 10) : 1;
+            if (isNaN(jumlahDipilih) || jumlahDipilih < 1) jumlahDipilih = 1;
+            if (jumlahDipilih > maxBoleh) jumlahDipilih = maxBoleh;
+
+            // Isi data pratinjau fasilitas ke halaman formulir
+            document.getElementById('input-fasilitas-id').value = item.id;
+            document.getElementById('input-fasilitas-nama').value = item.nama;
+            document.getElementById('form-preview-nama').textContent = item.nama;
+            document.getElementById('form-preview-lokasi').textContent = item.lokasi;
+
+            const stokLabel = document.getElementById('form-preview-stok');
+            if (untukJadwalBerikutnya) {
+                stokLabel.textContent = `Booking Sesi Berikutnya (${item.estimasiSelesai || 'Mulai 16:00 WIB'})`;
+                stokLabel.className = 'text-xs sm:text-sm font-bold text-amber-800';
+            } else {
+                stokLabel.textContent = `${item.tersedia} dari ${item.totalStok} Unit Tersedia`;
+                stokLabel.className = 'text-sm font-bold text-emerald-800';
+            }
+
+            const previewImg = document.getElementById('form-preview-img');
+            previewImg.dataset.fallbackApplied = 'false';
+            previewImg.onerror = function() { handleImgFallback(this, item.nama); };
+            previewImg.src = item.gambar;
+
+            const inputJumlah = document.getElementById('input-jumlah');
+            inputJumlah.max = maxBoleh;
+            inputJumlah.value = jumlahDipilih;
+            document.getElementById('stok-helper').textContent = `Maksimal ${maxBoleh} unit/ruang.`;
+
+            // Set tanggal default hari ini & jam sesuai sesi
+            const today = new Date().toISOString().split('T')[0];
+            const inputTanggal = document.getElementById('input-tanggal');
+            inputTanggal.min = today;
+            if (!inputTanggal.value) inputTanggal.value = today;
+
+            if (untukJadwalBerikutnya) {
+                document.getElementById('input-jam-mulai').value = item.jamBerikutnya || '16:00';
+                document.getElementById('input-jam-selesai').value = '18:30';
+            } else {
+                document.getElementById('input-jam-mulai').value = '08:00';
+                document.getElementById('input-jam-selesai').value = '11:00';
+            }
+
+            navigateTo('formulir');
+        }
+
+        // Proses Kirim Formulir Peminjaman Mahasiswa
+        function submitPeminjaman(event) {
+            event.preventDefault();
+
+            const fasilitasId = document.getElementById('input-fasilitas-id').value;
+            const item = daftarFasilitas.find(f => f.id === fasilitasId);
+            if (!item) return;
+
+            const jumlah = parseInt(document.getElementById('input-jumlah').value, 10);
+            const jamMulai = document.getElementById('input-jam-mulai').value;
+            const jamSelesai = document.getElementById('input-jam-selesai').value;
+            const isBookingBerikutnya = item.tersedia === 0;
+
+            if (!isBookingBerikutnya && (jumlah < 1 || jumlah > item.tersedia)) {
+                showToast('Jumlah Tidak Valid', `Jumlah pinjam maksimal adalah ${item.tersedia} unit.`, 'warning');
+                return;
+            }
+
+            if (jamSelesai <= jamMulai) {
+                showToast('Jam Pemakaian Tidak Valid', 'Jam selesai harus lebih akhir daripada jam mulai.', 'warning');
+                return;
+            }
+
+            // Kurangi stok tersedia saat ini jika bukan booking sesi berikutnya
+            if (!isBookingBerikutnya) {
+                item.tersedia -= jumlah;
+            }
+
+            const kodeBooking = 'SIMFAS-SRG-' + Math.floor(110 + Math.random() * 889);
+            const pengajuanBaru = {
+                kode: kodeBooking,
+                namaMahasiswa: document.getElementById('input-nama').value.trim(),
+                nim: document.getElementById('input-nim').value.trim(),
+                kelas: document.getElementById('input-kelas').value.trim(),
+                prodi: document.getElementById('input-prodi').value,
+                wa: document.getElementById('input-wa').value.trim(),
+                fasilitasId: item.id,
+                fasilitasNama: item.nama,
+                jumlah: jumlah,
+                tanggal: document.getElementById('input-tanggal').value,
+                jamMulai: jamMulai,
+                jamSelesai: jamSelesai,
+                pj: document.getElementById('input-pj').value.trim(),
+                keperluan: document.getElementById('input-keperluan').value.trim(),
+                status: 'Menunggu Persetujuan',
+                waktuPengajuan: 'Baru saja'
+            };
+
+            riwayatPeminjaman.unshift(pengajuanBaru);
+            document.getElementById('form-peminjaman').reset();
+
+            perbaruiSemuaTampilan();
+            navigateTo('riwayat');
+            showToast('Pengajuan Terkirim', `Kode pengajuan ${kodeBooking} berhasil dikirim ke Sarpras UNPAM Serang.`);
+        }
+
+        // Batalkan Pengajuan oleh Mahasiswa (selama masih menunggu persetujuan)
+        function batalkanPengajuan(kode) {
+            const idx = riwayatPeminjaman.findIndex(r => r.kode === kode);
+            if (idx === -1) return;
+
+            const data = riwayatPeminjaman[idx];
+            const item = daftarFasilitas.find(f => f.id === data.fasilitasId);
+            if (item && item.tersedia < item.totalStok) {
+                item.tersedia = Math.min(item.totalStok, item.tersedia + data.jumlah);
+            }
+
+            riwayatPeminjaman.splice(idx, 1);
+            perbaruiSemuaTampilan();
+            showToast('Pengajuan Dibatalkan', `Pengajuan ${kode} telah dibatalkan dan stok dikembalikan.`);
+        }
+
+        // Selesaikan Peminjaman & Kembalikan Fasilitas
+        function selesaikanPengajuan(kode) {
+            const data = riwayatPeminjaman.find(r => r.kode === kode);
+            if (!data || data.status !== 'Disetujui Sarpras') return;
+
+            const item = daftarFasilitas.find(f => f.id === data.fasilitasId);
+            if (item) {
+                item.tersedia = Math.min(item.totalStok, item.tersedia + data.jumlah);
+            }
+
+            data.status = 'Selesai Dikembalikan';
+            data.waktuSelesai = 'Selesai & dikembalikan ke Sarpras';
+
+            perbaruiSemuaTampilan();
+            showToast('Peminjaman Selesai', `Terima kasih! ${data.fasilitasNama} telah dikembalikan dan KTM Anda dapat diambil di loket Sarpras.`);
+        }
+
+        // Render Daftar Status Peminjaman Mahasiswa
+        function renderRiwayat() {
+            const container = document.getElementById('riwayat-list');
+
+            if (riwayatPeminjaman.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-unpam-ivory rounded-2xl border border-unpam-border p-10 text-center space-y-3">
+                        <p class="font-serif text-lg font-semibold text-unpam-navy">Belum Ada Pengajuan Peminjaman</p>
+                        <p class="text-xs sm:text-sm text-unpam-muted max-w-md mx-auto">Anda belum mengajukan peminjaman fasilitas kampus. Silakan pilih ruangan atau perangkat di Katalog Fasilitas.</p>
+                        <div class="pt-2">
+                            <button onclick="navigateTo('katalog')" class="px-5 py-2.5 rounded-xl bg-unpam-navy text-white text-xs font-semibold hover:bg-unpam-navyHover">
+                                Buka Katalog Fasilitas
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = riwayatPeminjaman.map(r => {
+                const isApproved = r.status === 'Disetujui Sarpras';
+                const isFinished = r.status === 'Selesai Dikembalikan';
+
+                const statusBadge = isFinished
+                    ? 'bg-stone-100 text-stone-700 border-stone-300'
+                    : isApproved
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        : 'bg-amber-50 text-amber-800 border-amber-200';
+
+                return `
+                    <div class="bg-unpam-ivory rounded-2xl border border-unpam-border p-5 sm:p-6 shadow-xs space-y-4 ${isFinished ? 'opacity-85' : ''}">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-unpam-border/70 pb-4">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="text-xs font-bold text-unpam-navy px-2.5 py-0.5 rounded-md bg-unpam-latte/75 border border-unpam-border">${r.kode}</span>
+                                    <span class="text-xs font-semibold px-2.5 py-0.5 rounded-md border ${statusBadge}">${r.status}</span>
+                                    <span class="text-[11px] text-unpam-muted">• ${isFinished && r.waktuSelesai ? r.waktuSelesai : r.waktuPengajuan}</span>
+                                </div>
+                                <h3 class="font-serif text-lg font-semibold text-unpam-navy mt-2">${r.fasilitasNama} (${r.jumlah} Unit/Ruang)</h3>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="lihatBukti('${r.kode}')" class="px-3.5 py-2 rounded-xl bg-unpam-navy hover:bg-unpam-navyHover text-white text-xs font-medium transition-colors">
+                                    Lihat Bukti
+                                </button>
+                                ${isApproved ? `
+                                    <button onclick="selesaikanPengajuan('${r.kode}')" class="px-3.5 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-medium transition-colors">
+                                        Selesai & Kembalikan
+                                    </button>
+                                ` : ''}
+                                ${!isApproved && !isFinished ? `
+                                    <button onclick="batalkanPengajuan('${r.kode}')" class="px-3.5 py-2 rounded-xl bg-unpam-sand hover:bg-rose-50 text-rose-800 border border-unpam-border text-xs font-medium transition-colors">
+                                        Batalkan
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                            <div class="p-3 rounded-xl bg-unpam-sand/80 border border-unpam-border/70">
+                                <p class="text-unpam-muted">Peminjam</p>
+                                <p class="font-semibold text-unpam-ink mt-0.5">${r.namaMahasiswa}</p>
+                                <p class="text-unpam-muted mt-0.5">NIM ${r.nim} • ${r.kelas}</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-unpam-sand/80 border border-unpam-border/70">
+                                <p class="text-unpam-muted">Jadwal Pemakaian</p>
+                                <p class="font-semibold text-unpam-ink mt-0.5">${formatTanggalIndo(r.tanggal)}</p>
+                                <p class="text-unpam-muted mt-0.5">Pukul ${r.jamMulai} – ${r.jamSelesai} WIB</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-unpam-sand/80 border border-unpam-border/70">
+                                <p class="text-unpam-muted">Penanggung Jawab</p>
+                                <p class="font-semibold text-unpam-ink mt-0.5">${r.pj}</p>
+                                <p class="text-unpam-muted mt-0.5">${r.prodi}</p>
+                            </div>
+                        </div>
+
+                        <p class="text-xs text-unpam-muted leading-relaxed">
+                            <span class="font-semibold text-unpam-ink">Keperluan:</span> ${r.keperluan}
+                        </p>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Modal Bukti Pengajuan Mahasiswa
+        function lihatBukti(kode) {
+            const data = riwayatPeminjaman.find(r => r.kode === kode);
+            if (!data) return;
+
+            document.getElementById('modal-bukti-content').innerHTML = `
+                <div class="p-3.5 rounded-xl bg-unpam-latte/60 border border-unpam-border text-center">
+                    <p class="text-[11px] text-unpam-muted">Kode Kendali SIMFAS</p>
+                    <p class="text-lg font-bold tracking-wide text-unpam-navy mt-0.5">${data.kode}</p>
+                    <p class="text-xs font-semibold mt-1 ${data.status === 'Selesai Dikembalikan' ? 'text-stone-700' : data.status === 'Disetujui Sarpras' ? 'text-emerald-800' : 'text-amber-800'}">${data.status}</p>
+                </div>
+                <div class="space-y-2 text-xs">
+                    <div class="flex justify-between py-1.5 border-b border-unpam-border/70">
+                        <span class="text-unpam-muted">Nama Mahasiswa</span>
+                        <span class="font-semibold text-unpam-ink">${data.namaMahasiswa}</span>
+                    </div>
+                    <div class="flex justify-between py-1.5 border-b border-unpam-border/70">
+                        <span class="text-unpam-muted">NIM / Kelas</span>
+                        <span class="font-semibold text-unpam-ink">${data.nim} / ${data.kelas}</span>
+                    </div>
+                    <div class="flex justify-between py-1.5 border-b border-unpam-border/70">
+                        <span class="text-unpam-muted">Fasilitas</span>
+                        <span class="font-semibold text-unpam-ink text-right">${data.fasilitasNama} (${data.jumlah}x)</span>
+                    </div>
+                    <div class="flex justify-between py-1.5 border-b border-unpam-border/70">
+                        <span class="text-unpam-muted">Tanggal & Waktu</span>
+                        <span class="font-semibold text-unpam-ink">${formatTanggalIndo(data.tanggal)}, ${data.jamMulai}–${data.jamSelesai} WIB</span>
+                    </div>
+                </div>
+                <p class="text-[11px] text-unpam-muted bg-unpam-sand p-3 rounded-xl border border-unpam-border leading-relaxed">
+                    ${data.status === 'Selesai Dikembalikan'
+                        ? 'Arsip peminjaman telah selesai dikembalikan. Terima kasih telah menjaga fasilitas kampus UNPAM Serang.'
+                        : 'Tunjukkan kartu bukti ini beserta <strong>KTM asli UNPAM Serang</strong> di Loket Sarana & Prasarana (Gedung Rektorat Lt. 1).'}
+                </p>
+            `;
+            document.getElementById('modal-bukti').classList.remove('hidden');
+        }
+
+        function tutupModalBukti() {
+            document.getElementById('modal-bukti').classList.add('hidden');
+        }
+
+        function formatTanggalIndo(isoDate) {
+            if (!isoDate) return '-';
+            const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            const parts = isoDate.split('-');
+            if (parts.length !== 3) return isoDate;
+            return `${parseInt(parts[2], 10)} ${bulan[parseInt(parts[1], 10) - 1]} ${parts[0]}`;
+        }
+
+        // Perbarui Statistik & Badge (Hanya menghitung pengajuan yang masih aktif)
+        function perbaruiSemuaTampilan() {
+            simpanDataLokal();
+            const totalTersedia = daftarFasilitas.reduce((acc, f) => acc + f.tersedia, 0);
+            const pinjamanAktifCount = riwayatPeminjaman.filter(r => r.status !== 'Selesai Dikembalikan').length;
+
+            document.getElementById('stat-total-jenis').textContent = daftarFasilitas.length;
+            document.getElementById('stat-tersedia').textContent = totalTersedia;
+            document.getElementById('stat-pinjaman-saya').textContent = pinjamanAktifCount;
+
+            const navBadge = document.getElementById('nav-badge-count');
+            const mobileBadge = document.getElementById('mobile-badge-count');
+            if (pinjamanAktifCount > 0) {
+                navBadge.textContent = pinjamanAktifCount;
+                mobileBadge.textContent = pinjamanAktifCount;
+                navBadge.classList.remove('hidden');
+                mobileBadge.classList.remove('hidden');
+            } else {
+                navBadge.classList.add('hidden');
+                mobileBadge.classList.add('hidden');
+            }
+
+            renderKatalog();
+            renderRiwayat();
+        }
+
+        // Notifikasi Toast
+        let toastTimer = null;
+        function showToast(title, message, type = 'info') {
+            const box = document.getElementById('toast-box');
+            const icon = document.getElementById('toast-icon');
+            document.getElementById('toast-title').textContent = title;
+            document.getElementById('toast-message').textContent = message;
+
+            icon.innerHTML = type === 'warning'
+                ? '<svg class="w-5 h-5 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>'
+                : '<svg class="w-5 h-5 text-unpam-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
+
+            box.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(hideToast, 4500);
+        }
+
+        function hideToast() {
+            document.getElementById('toast-box').classList.add('hidden');
+        }
+
+        // Inisialisasi saat halaman siap
+        window.addEventListener('DOMContentLoaded', () => {
+            setKategoriFilter('Semua');
+            perbaruiSemuaTampilan();
+            navigateTo('beranda');
+        });
+    </script>
+</body>
+</html>
